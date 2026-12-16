@@ -4,6 +4,8 @@ A minimal desktop app for downloading YouTube videos, playlists and channels as 
 
 ![Pluck first-run screen](docs/images/pluck-first-run.jpg)
 
+> **Early preview:** Pluck is still under development. Pluck itself does not auto-update; the checksum-verified updater applies to yt-dlp.
+
 ## Features
 
 - Single videos, playlists and channels (pick exactly which videos with select all, shift-click ranges and filtering)

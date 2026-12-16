@@ -1752,6 +1752,88 @@ kbd {
   gap: 8px;
 }
 
+.app:has(> .update-banner) {
+  grid-template-rows: var(--titlebar) auto 1fr;
+}
+
+.update-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px 6px 18px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 13px;
+}
+
+.update-banner > svg {
+  flex: none;
+  color: var(--accent-text);
+}
+
+.update-banner .grow {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.update-banner .grow span {
+  white-space: nowrap;
+}
+
+.update-banner .progress {
+  flex: 1;
+  max-width: 260px;
+}
+
+.update-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.update-settings .text-link {
+  align-self: flex-start;
+  color: var(--accent-text);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.whats-new {
+  width: 440px;
+}
+
+.whats-new .releases {
+  max-height: 46vh;
+  overflow-y: auto;
+  margin: 12px 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.whats-new h4 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+
+.whats-new h4 span {
+  margin-left: 8px;
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.whats-new ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
 .speed-switch .segmented {
   padding: 2px;
 }

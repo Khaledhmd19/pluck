@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ClipboardPaste, Layers, ListVideo, Music2, RotateCcw, Settings as SettingsIcon, ShieldAlert, WifiOff, X } from 'lucide-react';
-import type { DownloadOptions, EngineState, Job, PlaylistEntry, PlaylistInfo, ProbeError, ProbeResult, Settings, VideoInfo } from './types';
+import type { DownloadOptions, EngineState, Job, PlaylistEntry, PlaylistInfo, ProbeError, ProbeResult, Settings, UpdateState, VideoInfo } from './types';
 import { isYouTubeLike, pickQuality } from './lib/format';
 import { LinkInput } from './components/LinkInput';
 import { VideoPanel } from './components/VideoPanel';
@@ -8,6 +8,7 @@ import { PlaylistPanel } from './components/PlaylistPanel';
 import { DownloadsPanel } from './components/DownloadsPanel';
 import { SettingsSheet } from './components/SettingsSheet';
 import { BrowserAccess } from './components/BrowserAccess';
+import { UpdateBanner, WhatsNew } from './components/Updates';
 import { BrandMark, IconButton } from './components/ui';
 
 const api = window.api;
@@ -44,6 +45,9 @@ function useTheme(theme: Settings['theme'] | undefined) {
 export default function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [engine, setEngine] = useState<EngineState>({ version: null, status: 'idle', message: null });
+  const [update, setUpdate] = useState<UpdateState | null>(null);
+  const [dismissedUpdate, setDismissedUpdate] = useState<string | null>(null);
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [vpn, setVpn] = useState<string | null>(null);
   const [appVersion, setAppVersion] = useState('');
@@ -59,6 +63,7 @@ export default function App() {
   const inputRef = useRef<HTMLInputElement>(null);
   const seenClips = useRef(new Set<string>());
   const resumeAnnounced = useRef(false);
+  const updateAnnounced = useRef(false);
 
   useTheme(settings?.theme);
 
@@ -81,6 +86,12 @@ export default function App() {
       }
     });
     api.engineInfo().then(setEngine);
+    api.updateInfo().then((state) => {
+      setUpdate(state);
+      if (!state.updatedFrom || updateAnnounced.current) return;
+      updateAnnounced.current = true;
+      toast(`Pluck was updated to ${state.version}`, 'ok', state.releases.length > 0 ? { label: 'What’s new', run: () => setWhatsNewOpen(true) } : undefined);
+    });
     api.detectVpn().then(setVpn);
     api.appInfo().then((i) => setAppVersion(i.version));
     const offJob = api.onJob((job) =>
@@ -94,6 +105,7 @@ export default function App() {
     );
     const offRemoved = api.onJobRemoved((id) => setJobs((list) => list.filter((j) => j.id !== id)));
     const offEngine = api.onEngine(setEngine);
+    const offUpdate = api.onUpdate(setUpdate);
     const online = () => {
       setOffline(false);
       api.setOnline(true);
@@ -109,6 +121,7 @@ export default function App() {
       offJob();
       offRemoved();
       offEngine();
+      offUpdate();
       window.removeEventListener('online', online);
       window.removeEventListener('offline', gone);
     };
@@ -126,6 +139,13 @@ export default function App() {
     },
     [],
   );
+
+  const closeWhatsNew = useCallback(() => setWhatsNewOpen(false), []);
+
+  const installUpdate = useCallback(() => {
+    if (update?.canInstall) api.installUpdate();
+    else api.openReleases();
+  }, [update?.canInstall]);
 
   const fetchLink = useCallback(async (raw: string) => {
     const url = raw.trim();
@@ -300,6 +320,10 @@ export default function App() {
         </div>
       </header>
 
+      {update?.latest && settings.appUpdates !== 'manual' && dismissedUpdate !== update.latest && (
+        <UpdateBanner update={update} onInstall={installUpdate} onWhatsNew={() => setWhatsNewOpen(true)} onDismiss={() => setDismissedUpdate(update.latest)} />
+      )}
+
       <main className="layout">
         <section className="pane pane-left">
           <div className="pane-left-inner">
@@ -396,6 +420,7 @@ export default function App() {
         <SettingsSheet
           settings={settings}
           engine={engine}
+          update={update}
           vpn={vpn}
           appVersion={appVersion}
           onClose={() => setSettingsOpen(false)}
@@ -403,8 +428,12 @@ export default function App() {
           onChooseFolder={chooseFolder}
           onSettings={setSettings}
           onUpdateEngine={() => api.updateEngine()}
+          onInstallUpdate={installUpdate}
+          onWhatsNew={() => setWhatsNewOpen(true)}
         />
       )}
+
+      {whatsNewOpen && update && <WhatsNew update={update} onInstall={installUpdate} onClose={closeWhatsNew} />}
 
       {confirm && (
         <>

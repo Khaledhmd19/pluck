@@ -116,6 +116,7 @@ export interface AddJobRequest {
   items: { id: string; url: string; title: string; thumbnail: string | null; duration: number | null; index: number }[];
 }
 
+export type UpdateMode = 'auto' | 'ask' | 'manual';
 export type Theme = 'system' | 'light' | 'dark';
 export type SpeedProfile = 'slow' | 'normal' | 'fast';
 export type CookieSource = 'none' | 'file' | `browser:${string}`;
@@ -140,6 +141,7 @@ export interface Settings {
   theme: Theme;
   notify: boolean;
   autoUpdateEngine: boolean;
+  appUpdates: UpdateMode;
   cookieSource: CookieSource;
   cookieFile: string;
   lastOptions: DownloadOptions;
@@ -149,6 +151,24 @@ export interface EngineState {
   version: string | null;
   status: 'idle' | 'updating' | 'updated' | 'current' | 'failed';
   message: string | null;
+}
+
+export interface Release {
+  version: string;
+  date: string | null;
+  notes: string[];
+}
+
+export interface UpdateState {
+  version: string;
+  status: 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'installing' | 'failed';
+  latest: string | null;
+  progress: number;
+  releases: Release[];
+  message: string | null;
+  checkedAt: number | null;
+  canInstall: boolean;
+  updatedFrom: string | null;
 }
 
 export interface Api {
@@ -178,10 +198,15 @@ export interface Api {
   engineInfo(): Promise<EngineState>;
   updateEngine(): Promise<EngineState>;
   appInfo(): Promise<{ version: string }>;
+  updateInfo(): Promise<UpdateState>;
+  checkUpdate(): Promise<boolean>;
+  installUpdate(): Promise<boolean>;
+  openReleases(): Promise<void>;
   setOnline(online: boolean): void;
   onJob(cb: (job: Job) => void): () => void;
   onJobRemoved(cb: (id: string) => void): () => void;
   onEngine(cb: (state: EngineState) => void): () => void;
+  onUpdate(cb: (state: UpdateState) => void): () => void;
 }
 
 declare global {

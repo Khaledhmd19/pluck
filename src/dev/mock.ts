@@ -1,4 +1,4 @@
-import type { Api, EngineState, Job, JobItem, PlaylistInfo, Settings, VideoInfo } from '../types';
+import type { Api, EngineState, Job, JobItem, PlaylistInfo, Settings, VideoInfo, UpdateState } from '../types';
 
 const thumb = (id: string, size = 'mqdefault') => `https://i.ytimg.com/vi/${id}/${size}.jpg`;
 
@@ -164,11 +164,31 @@ export function installMockApi() {
     theme: 'system',
     notify: true,
     autoUpdateEngine: true,
+    appUpdates: 'auto',
     cookieSource: 'none',
     cookieFile: '',
     lastOptions: { mode: 'video', quality: 'best', container: 'mp4', audioFormat: 'mp3', audioBitrate: '320' },
   };
   const engine: EngineState = { version: '2026.11.23', status: 'current', message: null };
+  let update: UpdateState = {
+    version: '1.0.0',
+    status: 'ready',
+    latest: '1.1.0',
+    progress: 1,
+    releases: [
+      { version: '1.1.0', date: '2026-12-16', notes: ['Pluck can now update itself.', 'A new list shows what changed in each version.'] },
+      { version: '1.0.1', date: '2026-12-01', notes: ['Faster playlist downloads.'] },
+    ],
+    message: null,
+    checkedAt: now,
+    canInstall: true,
+    updatedFrom: null,
+  };
+  const updateListeners = new Set<(state: UpdateState) => void>();
+  const setUpdate = (patch: Partial<UpdateState>) => {
+    update = { ...update, ...patch };
+    updateListeners.forEach((l) => l(update));
+  };
   const listeners = new Set<(job: Job) => void>();
   const removed = new Set<(id: string) => void>();
   const emit = (job: Job) => listeners.forEach((l) => l({ ...job, items: job.items.map((i) => ({ ...i })) }));
@@ -291,6 +311,18 @@ export function installMockApi() {
     engineInfo: async () => engine,
     updateEngine: async () => engine,
     appInfo: async () => ({ version: '1.0.0' }),
+    updateInfo: async () => update,
+    checkUpdate: async () => {
+      setUpdate({ status: 'checking' });
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      setUpdate({ status: 'ready', checkedAt: Date.now() });
+      return true;
+    },
+    installUpdate: async () => {
+      setUpdate({ status: 'installing' });
+      return true;
+    },
+    openReleases: async () => {},
     setOnline: () => {},
     onJob: (cb) => {
       listeners.add(cb);
@@ -301,6 +333,10 @@ export function installMockApi() {
       return () => removed.delete(cb);
     },
     onEngine: () => () => {},
+    onUpdate: (cb) => {
+      updateListeners.add(cb);
+      return () => updateListeners.delete(cb);
+    },
   };
   window.api = api;
 }

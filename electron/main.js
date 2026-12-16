@@ -5,6 +5,7 @@ const { Store } = require('./store');
 const engine = require('./engine');
 const access = require('./access');
 const { DownloadManager } = require('./downloader');
+const { Updater, RELEASES_PAGE, reopenAfterInstall } = require('./updater');
 
 const THEMES = {
   light: { bg: '#f6f6f7', symbol: '#2b2b30' },
@@ -14,16 +15,13 @@ const THEMES = {
 let win = null;
 let store = null;
 let manager = null;
+let updater = null;
 let engineState = { version: null, status: 'idle', message: null };
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
-    if (!win) return;
-    if (win.isMinimized()) win.restore();
-    win.focus();
-  });
+  app.on('second-instance', focusWindow);
   app.whenReady().then(boot);
 }
 
@@ -66,6 +64,30 @@ async function refreshEngine() {
   } catch (err) {
     setEngine({ status: 'failed', message: String(err.message || err) });
   }
+}
+
+function focusWindow() {
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.focus();
+}
+
+function announceUpdate(state) {
+  if (!Notification.isSupported() || (win && win.isFocused())) return;
+  const note = new Notification({
+    title: `Pluck ${state.latest} is ${state.status === 'ready' ? 'ready' : 'available'}`,
+    body: state.releases[0]?.notes[0] || 'Open Pluck to see what’s new',
+    silent: true,
+  });
+  note.on('click', focusWindow);
+  note.show();
+}
+
+async function installUpdate() {
+  if (updater.state.status !== 'ready' && !(await updater.download())) return false;
+  if (!updater.install(true)) return false;
+  app.quit();
+  return true;
 }
 
 function updateTaskbar() {
@@ -202,10 +224,19 @@ function registerIpc() {
     return engineState;
   });
   ipcMain.handle('app:info', () => ({ version: app.getVersion() }));
+  ipcMain.handle('updates:info', () => updater.state);
+  ipcMain.handle('updates:check', () => updater.check());
+  ipcMain.handle('updates:install', () => installUpdate());
+  ipcMain.handle('updates:page', () => shell.openExternal(RELEASES_PAGE));
   ipcMain.on('net:online', (_e, online) => manager.setOnline(Boolean(online)));
 }
 
 function boot() {
+  if (app.isPackaged && !process.argv.includes('--updated') && reopenAfterInstall()) {
+    if (Notification.isSupported()) new Notification({ title: 'Pluck is finishing an update', body: 'It will open by itself in a moment.', silent: true }).show();
+    setTimeout(() => app.quit(), 1000);
+    return;
+  }
   Menu.setApplicationMenu(null);
   store = new Store();
   if (store.settings.cookieSource === 'account') store.updateSettings({ cookieSource: 'none' });
@@ -233,13 +264,12 @@ function boot() {
           ? 'Download failed'
           : 'Download complete';
     const note = new Notification({ title: job.title, body, silent: false });
-    note.on('click', () => {
-      if (!win) return;
-      if (win.isMinimized()) win.restore();
-      win.focus();
-    });
+    note.on('click', focusWindow);
     note.show();
   });
+  updater = new Updater(() => store.settings.appUpdates);
+  updater.on('state', (state) => send('updates:state', state));
+  updater.on('announce', announceUpdate);
   nativeTheme.on('updated', applyTheme);
   registerIpc();
   createWindow();
@@ -247,10 +277,15 @@ function boot() {
   startEngine();
   manager.pump();
   if (store.settings.autoUpdateEngine) refreshEngine();
+  updater.start();
 }
 
 app.on('before-quit', () => {
   if (manager) manager.shutdown();
+});
+
+app.on('will-quit', () => {
+  if (updater && updater.installsOnQuit()) updater.install(false);
 });
 
 app.on('window-all-closed', () => {

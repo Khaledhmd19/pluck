@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, FolderOpen, Loader2, Minus, Plus, RefreshCw, ShieldAlert, X } from 'lucide-react';
-import type { EngineState, Settings, Theme } from '../types';
+import type { EngineState, Settings, Theme, UpdateState } from '../types';
 import { BrowserAccess } from './BrowserAccess';
+import { UpdateSettings } from './Updates';
 import { IconButton, Segmented, Switch } from './ui';
 
 interface Props {
   settings: Settings;
   engine: EngineState;
+  update: UpdateState | null;
   vpn: string | null;
   appVersion: string;
   onClose: () => void;
@@ -14,6 +16,8 @@ interface Props {
   onChooseFolder: () => void;
   onSettings: (settings: Settings) => void;
   onUpdateEngine: () => void;
+  onInstallUpdate: () => void;
+  onWhatsNew: () => void;
 }
 
 function engineStatus(engine: EngineState) {
@@ -154,6 +158,13 @@ export function SettingsSheet(props: Props) {
             )}
             <BrowserAccess settings={settings} onSettings={props.onSettings} />
           </section>
+
+          {props.update && (
+            <section className="section">
+              <h3>Pluck updates</h3>
+              <UpdateSettings update={props.update} settings={settings} onChange={onChange} onInstall={props.onInstallUpdate} onWhatsNew={props.onWhatsNew} />
+            </section>
+          )}
 
           <section className="section">
             <h3>Download engine</h3>

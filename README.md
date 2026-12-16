@@ -4,7 +4,7 @@ A minimal desktop app for downloading YouTube videos, playlists and channels as 
 
 ![Pluck first-run screen](docs/images/pluck-first-run.jpg)
 
-> **Early preview:** Pluck is still under development. Pluck itself does not auto-update; the checksum-verified updater applies to yt-dlp.
+> **Early preview:** Pluck is still under development.
 
 ## Features
 
@@ -27,6 +27,16 @@ npm run fetch-binaries
 npm run dev
 ```
 
+## Updates
+
+Pluck checks GitHub for a new version when it starts and every few hours. Choose how it updates in **Settings > Pluck updates**:
+
+- **Automatic** (default): it downloads the new version and installs it when you close Pluck.
+- **Ask me first**: Pluck shows a message and waits for you.
+- **Manual**: Pluck never checks by itself.
+
+You can read what changed before and after each update. Pluck installs an update only if its signature and checksum are valid. The check sends no personal information.
+
 ## Build the installer
 
 ```powershell
@@ -34,6 +44,12 @@ npm run dist
 ```
 
 The installer is written to `release/Pluck-Setup-<version>.exe`.
+
+## Publish a release
+
+1. Add the new version and its changes to the top of `CHANGELOG.md`.
+2. Run `npm run release`. It sets the version number, builds the installer and signs `update.json`. It needs the private signing key in `%USERPROFILE%\.app-signing`.
+3. Create a GitHub release with the tag `v<version>` and attach the installer and `update.json` from `release/v<version>`. Don't mark it as a pre-release, because the app only looks at the latest full release.
 
 ## Notes
 

@@ -38,8 +38,13 @@ contextBridge.exposeInMainWorld('api', {
   engineInfo: invoke('engine:info'),
   updateEngine: invoke('engine:update'),
   appInfo: invoke('app:info'),
+  updateInfo: invoke('updates:info'),
+  checkUpdate: invoke('updates:check'),
+  installUpdate: invoke('updates:install'),
+  openReleases: invoke('updates:page'),
   setOnline: (online) => ipcRenderer.send('net:online', online),
   onJob: subscribe('jobs:update'),
   onJobRemoved: subscribe('jobs:removed'),
   onEngine: subscribe('engine:update'),
+  onUpdate: subscribe('updates:state'),
 });

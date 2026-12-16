@@ -17,6 +17,7 @@ const DEFAULT_SETTINGS = {
   theme: 'system',
   notify: true,
   autoUpdateEngine: true,
+  appUpdates: 'auto',
   cookieSource: 'none',
   cookieFile: '',
   lastOptions: DEFAULT_OPTIONS,
